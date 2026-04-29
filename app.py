@@ -69,24 +69,22 @@ def fetch_stock_price(symbol: str) -> str:
         # 如果是台灣數字代號，補上 .TW
         query_symbol = symbol + ".TW" if symbol.isdigit() else symbol
         ticker = yf.Ticker(query_symbol)
-        data = ticker.fast_info
         
-        last_price = data.get('lastPrice')
-        prev_close = data.get('previousClose')
+        # 避免使用 fast_info，改用 history 以防止 Yahoo API 結構變更導致的錯誤
+        hist = ticker.history(period="5d")
+        if hist.empty:
+            return f"找不到 {symbol} 的股價資訊，請確認代號是否正確。"
         
-        if last_price is None or prev_close is None:
-            # 嘗試使用 history
-            hist = ticker.history(period="1d")
-            if hist.empty:
-                return f"找不到 {symbol} 的股價資訊，請確認代號是否正確。"
-            last_price = hist['Close'].iloc[-1]
-            prev_close = ticker.info.get('previousClose', last_price)
+        last_price = hist['Close'].iloc[-1]
         
-        change = last_price - prev_close
-        change_pct = (change / prev_close) * 100
-        sign = "+" if change > 0 else ""
-        
-        return f"【{symbol}】\n最新價: {last_price:.2f}\n漲跌: {sign}{change:.2f} ({sign}{change_pct:.2f}%)"
+        if len(hist) >= 2:
+            prev_close = hist['Close'].iloc[-2]
+            change = last_price - prev_close
+            change_pct = (change / prev_close) * 100
+            sign = "+" if change > 0 else ""
+            return f"【{symbol}】\n最新價: {last_price:.2f}\n漲跌: {sign}{change:.2f} ({sign}{change_pct:.2f}%)"
+        else:
+            return f"【{symbol}】\n最新價: {last_price:.2f}\n(無前日資料無法計算漲跌)"
     except Exception as e:
         return f"查詢 {symbol} 失敗: {str(e)}"
 
