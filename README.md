@@ -112,28 +112,34 @@ ngrok http 8000
 
 ## 心得報告
 
-**姓名**：
-**學號**：
+**姓名**：楊姍頤
+**學號**：D1185397
 
 **Q1. 你在 `/linebot-implement` (本專案為 `/linebot-dev`) Skill 的「注意事項」寫了哪些規則？為什麼這樣寫？**
 
-> （在此填寫）
+> 1. **Webhook 必須捕捉例外並回傳 200 OK**：避免 LINE Server 因為 timeout 或 500 錯誤而不斷發起重試攻擊。
+> 2. **Reply Token 單次使用限制**：預防重覆傳送訊息產生 token invalid 的 crash。
+> 3. **耗時任務分離**：因為調用 `yfinance` 有延遲，必須丟入獨立 Thread 進行非同步背景處理，否則 Webhook 會超時。
 
 ---
 
 **Q2. 你的 Skill 第一次執行後，AI 產出的程式直接能跑嗎？需要修改哪些地方？修改後有沒有更新 Skill？**
 
-> （在此填寫）
+> 第一次執行後**無法直接執行**，主要卡在本地相依套件缺少 `fastapi` 以及 `.env` 的 Token 漏填。
+> 此外，舊版的 `yfinance` (v0.2.37) 爆發了 `currentTradingPeriod` 的解析錯誤。我隨即升級了 `yfinance` 版本，並在程式碼中主動以 `ticker.history(period="5d")` 避開易損毀的屬性。修改完畢後，已更新至 `.agents/skills/linebot-dev/SKILL.md`。
 
 ---
 
 **Q3. 你遇到什麼問題是 AI 沒辦法自己解決、需要你介入處理的？**
 
-> （在此填寫）
+> 1. **LINE 權限設定**：AI 沒辦法替我點擊 LINE Developers Console 取得 `Channel Secret` 與 `Access Token`，需要我手動設定。
+> 2. **外部 API 改版**：Yahoo Finance 的底層回傳 JSON 異動，AI 仰賴靜態知識無法自行預知，需要透過我發現報錯後介入升級環境。
 
 ---
 
 **Q4. 如果你要把這個 LINE Bot 讓朋友使用，你還需要做什麼？**
 
-> （在此填寫）
+> 1. 將應用程式從本機 `ngrok` 的臨時代理環境遷移，部署到永續的雲端服務平台 (如 Render, Heroku)。
+> 2. 把內嵌的 SQLite 更換成可靠的正式資料庫 (如 PostgreSQL)。
+> 3. 優化股票錯誤代碼提示，並提供 LINE 圖文選單 (Rich Menu) 以達最佳使用者體驗。
 
