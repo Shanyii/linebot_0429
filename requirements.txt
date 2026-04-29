@@ -1,0 +1,6 @@
+fastapi==0.110.1
+uvicorn==0.29.0
+line-bot-sdk==3.11.0
+yfinance==0.2.37
+SQLAlchemy==2.0.29
+python-dotenv==1.0.1
